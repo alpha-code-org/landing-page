@@ -8,6 +8,7 @@ import { cn } from "@/utils/cn";
 import { ORIGIN_X, ORIGIN_Y, TILE_X, TILE_Y, centeredBox, points, project } from "./iso";
 import { IsoBox, Lit, PROPS } from "./props";
 import {
+  CYCLE_SECONDS,
   FADE_START,
   routes,
   stationAnimations,
@@ -169,6 +170,8 @@ function RouteTrack({ route }: { route: Route }) {
   );
 }
 
+const PACKET_WAVES = [0, 1, 2];
+
 function Packet({ route }: { route: Route }) {
   const pathId = `hero-route-${route.id}`;
   const position = route.legs.flatMap((leg): Keyframe[] => [
@@ -182,31 +185,38 @@ function Packet({ route }: { route: Route }) {
     [leg.end, 0],
   ]);
   const { values: keyPoints, ...motion } = timeline(position);
+  const visibilityAnimation = timeline(visibility);
 
   return (
     <>
       <path id={pathId} d={route.path} fill="none" />
-      <g opacity={0}>
-        <ellipse
-          rx={10}
-          ry={5.5}
-          className={
-            route.isToolCall
-              ? "fill-brand-alpha/25 dark:fill-brand-alpha-dark/25"
-              : "fill-brand-code/30"
-          }
-        />
-        <g transform={`translate(${-ORIGIN_X} ${-ORIGIN_Y})`}>
-          <IsoBox
-            box={centeredBox(0, 0, 0.16, 0.16, 6, 1.5)}
-            material={route.isToolCall ? "navy" : "brand"}
-          />
-        </g>
-        <animateMotion calcMode="linear" keyPoints={keyPoints} {...motion}>
-          <mpath href={`#${pathId}`} />
-        </animateMotion>
-        <animate attributeName="opacity" {...timeline(visibility)} />
-      </g>
+      {PACKET_WAVES.map((wave) => {
+        // A negative begin starts each extra wave partway through the cycle, so it trails the main run
+        const begin = `-${((wave * CYCLE_SECONDS) / PACKET_WAVES.length).toFixed(2)}s`;
+        return (
+          <g key={wave} opacity={0}>
+            <ellipse
+              rx={10}
+              ry={5.5}
+              className={
+                route.isToolCall
+                  ? "fill-brand-alpha/25 dark:fill-brand-alpha-dark/25"
+                  : "fill-brand-code/30"
+              }
+            />
+            <g transform={`translate(${-ORIGIN_X} ${-ORIGIN_Y})`}>
+              <IsoBox
+                box={centeredBox(0, 0, 0.16, 0.16, 6, 1.5)}
+                material={route.isToolCall ? "navy" : "brand"}
+              />
+            </g>
+            <animateMotion calcMode="linear" keyPoints={keyPoints} {...motion} begin={begin}>
+              <mpath href={`#${pathId}`} />
+            </animateMotion>
+            <animate attributeName="opacity" {...visibilityAnimation} begin={begin} />
+          </g>
+        );
+      })}
     </>
   );
 }
