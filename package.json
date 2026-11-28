@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "yarn eslint .",
+    "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "knip": "knip"
   },
@@ -16,6 +17,7 @@
     "@next/mdx": "^16.4.3",
     "@vercel/analytics": "^1.6.1",
     "clsx": "^2.1.1",
+    "highlight.js": "~11.11.0",
     "lucide-react": "^0.563.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
@@ -30,6 +32,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.2.9",
     "@types/react-dom": "^19.2.3",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^9.39.2",
     "eslint-config-next": "16.4.3",
     "knip": "^6.49.0",
@@ -37,6 +40,6 @@
     "prettier": "^3.8.1",
     "prettier-plugin-tailwindcss": "^0.7.2",
     "tailwindcss": "^4.1.18",
-    "typescript": "^7.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }
