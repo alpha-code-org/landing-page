@@ -1,5 +1,5 @@
 import { pageMetadata, homeDescription, homeTitle } from "@/utils/seo";
-import HeroParallax from "@/components/ui/hero-parallax";
+import Hero from "@/components/ui/hero";
 import { Typewriter } from "@/components/ui/typewriter";
 import Blog from "@/components/ui/blog";
 import { Companies } from "@/components/ui/companies";
@@ -76,7 +76,7 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuredData) }}
       />
-      <HeroParallax />
+      <Hero />
       <Companies />
       <Industries />
       <AutomationWorkflow />
