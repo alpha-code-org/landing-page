@@ -346,7 +346,7 @@ function Brain({ cx, cy, anim }: { cx: number; cy: number; anim: StationAnimatio
         repeatCount="indefinite"
       />
       <Lit animation={anim.busy}>
-        <ellipse rx={70} ry={55} className="fill-violet-500/40" filter="url(#hero-soft-shadow)">
+        <ellipse rx={80} ry={62} fill="url(#hero-brain-glow)">
           <animate attributeName="opacity" values="0.6;1;0.6" dur="1.2s" repeatCount="indefinite" />
         </ellipse>
       </Lit>
