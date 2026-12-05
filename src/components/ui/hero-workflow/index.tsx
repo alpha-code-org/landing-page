@@ -36,7 +36,7 @@ const VIEW_BOX = [
 // Farther stations are drawn first so nearer ones overlap them
 const stationsByDepth = [...heroStations].sort((a, b) => a.x + a.y - (b.x + b.y));
 
-export function HeroWorkflow({ className }: { className?: string }) {
+export function HeroWorkflow({ className, faded }: { className?: string; faded?: boolean }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const isInView = useIntersectionObserver(svgRef);
   const reducedMotion = useReducedMotion();
@@ -77,47 +77,72 @@ export function HeroWorkflow({ className }: { className?: string }) {
           <stop offset="0" stopColor="#ede9fe" />
           <stop offset="1" stopColor="#a78bfa" />
         </radialGradient>
+        {/* Mixes colors toward the page background but keeps alpha, so the scene looks faded yet still hides the dots */}
+        <FadeFilter id="hero-fade-light" background={[245, 245, 244]} />
+        <FadeFilter id="hero-fade-dark" background={[18, 18, 18]} />
         <filter id="hero-soft-shadow" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation={4} />
         </filter>
       </defs>
 
-      <g filter="url(#hero-soft-shadow)" className="fill-slate-900/15 dark:fill-black/40">
+      <g
+        className={cn(faded && "[filter:url(#hero-fade-light)] dark:[filter:url(#hero-fade-dark)]")}
+      >
+        <g filter="url(#hero-soft-shadow)" className="fill-slate-900/15 dark:fill-black/40">
+          {heroStations.map((station) => (
+            <ellipse
+              key={station.id}
+              {...isoEllipse(station.x, station.y, 0, PROPS[station.prop].footprint * PROP_SCALE)}
+            />
+          ))}
+        </g>
+
+        {routes.map((route) => (
+          <RouteTrack key={route.id} route={route} />
+        ))}
+        {routes.map((route) => (
+          <Packet key={route.id} route={route} />
+        ))}
+        {stationsByDepth.map((station) => {
+          const { Component } = PROPS[station.prop];
+          const [baseX, baseY] = project([station.x, station.y, 0]);
+          // Scaling around the floor point shrinks the object in place, since the projection is linear
+          return (
+            <g
+              key={station.id}
+              transform={`translate(${baseX} ${baseY}) scale(${PROP_SCALE}) translate(${-baseX} ${-baseY})`}
+            >
+              <Component
+                x={station.x}
+                y={station.y}
+                anim={stationAnimations(timings.get(station.id)!)}
+              />
+            </g>
+          );
+        })}
         {heroStations.map((station) => (
-          <ellipse
-            key={station.id}
-            {...isoEllipse(station.x, station.y, 0, PROPS[station.prop].footprint * PROP_SCALE)}
-          />
+          <StationLabel key={station.id} station={station} />
         ))}
       </g>
-
-      {routes.map((route) => (
-        <RouteTrack key={route.id} route={route} />
-      ))}
-      {routes.map((route) => (
-        <Packet key={route.id} route={route} />
-      ))}
-      {stationsByDepth.map((station) => {
-        const { Component } = PROPS[station.prop];
-        const [baseX, baseY] = project([station.x, station.y, 0]);
-        // Scaling around the floor point shrinks the object in place, since the projection is linear
-        return (
-          <g
-            key={station.id}
-            transform={`translate(${baseX} ${baseY}) scale(${PROP_SCALE}) translate(${-baseX} ${-baseY})`}
-          >
-            <Component
-              x={station.x}
-              y={station.y}
-              anim={stationAnimations(timings.get(station.id)!)}
-            />
-          </g>
-        );
-      })}
-      {heroStations.map((station) => (
-        <StationLabel key={station.id} station={station} />
-      ))}
     </svg>
+  );
+}
+
+const FADE_STRENGTH = 0.2;
+
+function FadeFilter({ id, background }: { id: string; background: [number, number, number] }) {
+  const channel = (i: number) => {
+    const row = [0, 0, 0, 0, ((1 - FADE_STRENGTH) * background[i]) / 255];
+    row[i] = FADE_STRENGTH;
+    return row.join(" ");
+  };
+  return (
+    <filter id={id} colorInterpolationFilters="sRGB">
+      <feColorMatrix
+        type="matrix"
+        values={[channel(0), channel(1), channel(2), "0 0 0 1 0"].join(" ")}
+      />
+    </filter>
   );
 }
 

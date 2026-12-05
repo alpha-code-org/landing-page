@@ -14,7 +14,7 @@ const Hero = () => {
         className="pointer-events-none absolute inset-0 -z-20 hidden opacity-30 dark:block"
         style={{ backgroundImage: dotPatterns.dark.default }}
       />
-      <HeroWorkflow className="absolute -z-10 hidden opacity-20 xl:block" />
+      <HeroWorkflow faded className="absolute -z-10 hidden xl:block" />
 
       <div className="mx-auto w-full max-w-400 px-4 md:px-[5%]">
         {/* The glow keeps the title readable over the graph in both themes */}
