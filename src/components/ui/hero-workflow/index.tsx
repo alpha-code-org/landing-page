@@ -5,7 +5,7 @@ import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { heroStations, type HeroStation } from "@/data/hero-workflow";
 import { cn } from "@/utils/cn";
-import { ORIGIN_X, ORIGIN_Y, TILE_X, TILE_Y, centeredBox, points, project } from "./iso";
+import { ORIGIN_X, ORIGIN_Y, TILE_X, TILE_Y, centeredBox, isoEllipse, project } from "./iso";
 import { IsoBox, Lit, PROPS } from "./props";
 import {
   CYCLE_SECONDS,
@@ -19,16 +19,18 @@ import {
   type Route,
 } from "./schedule";
 
-const FLOOR_TILES = 10;
-const FLOOR_THICKNESS = 18;
+const GRID_TILES = 10;
 const HEADER_ROOM = 70;
-const PROP_SCALE = 0.5;
-// Framed tightly around the floor so "slice" stretches the scene across the full hero width
+const PROP_SCALE = 0.35;
+const LABEL_SCALE = 0.65;
+// Framed tightly around the station grid so "slice" stretches the scene across the full hero width
+// Pulls the frame left so the scene sits right of the headline
+const SCENE_SHIFT_X = 130;
 const VIEW_BOX = [
-  ORIGIN_X - FLOOR_TILES * TILE_X,
+  ORIGIN_X - GRID_TILES * TILE_X - SCENE_SHIFT_X,
   ORIGIN_Y - HEADER_ROOM,
-  2 * FLOOR_TILES * TILE_X,
-  2 * FLOOR_TILES * TILE_Y + FLOOR_THICKNESS + HEADER_ROOM,
+  2 * GRID_TILES * TILE_X,
+  2 * GRID_TILES * TILE_Y + HEADER_ROOM,
 ].join(" ");
 
 // Farther stations are drawn first so nearer ones overlap them
@@ -67,9 +69,28 @@ export function HeroWorkflow({ className }: { className?: string }) {
           <stop offset="0" stopColor="#a78bfa" stopOpacity={0.7} />
           <stop offset="1" stopColor="#a78bfa" stopOpacity={0} />
         </linearGradient>
+        <linearGradient id="hero-face-shade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity={0} />
+          <stop offset="1" stopColor="#000" stopOpacity={0.12} />
+        </linearGradient>
+        <radialGradient id="hero-brain" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#ede9fe" />
+          <stop offset="1" stopColor="#a78bfa" />
+        </radialGradient>
+        <filter id="hero-soft-shadow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation={4} />
+        </filter>
       </defs>
 
-      <Floor />
+      <g filter="url(#hero-soft-shadow)" className="fill-slate-900/15 dark:fill-black/40">
+        {heroStations.map((station) => (
+          <ellipse
+            key={station.id}
+            {...isoEllipse(station.x, station.y, 0, PROPS[station.prop].footprint * PROP_SCALE)}
+          />
+        ))}
+      </g>
+
       {routes.map((route) => (
         <RouteTrack key={route.id} route={route} />
       ))}
@@ -97,43 +118,6 @@ export function HeroWorkflow({ className }: { className?: string }) {
         <StationLabel key={station.id} station={station} />
       ))}
     </svg>
-  );
-}
-
-function Floor() {
-  const lines = Array.from({ length: FLOOR_TILES - 1 }, (_, i) => i + 1);
-  return (
-    <g>
-      <IsoBox
-        box={{
-          x: 0,
-          y: 0,
-          z: -FLOOR_THICKNESS,
-          w: FLOOR_TILES,
-          d: FLOOR_TILES,
-          h: FLOOR_THICKNESS,
-        }}
-        material="light"
-      />
-      <g strokeWidth={1} className="stroke-neutral-200 dark:stroke-neutral-700/70">
-        {lines.map((i) => (
-          <g key={i}>
-            <polyline
-              points={points([
-                [i, 0, 0],
-                [i, FLOOR_TILES, 0],
-              ])}
-            />
-            <polyline
-              points={points([
-                [0, i, 0],
-                [FLOOR_TILES, i, 0],
-              ])}
-            />
-          </g>
-        ))}
-      </g>
-    </g>
   );
 }
 
@@ -228,7 +212,7 @@ function StationLabel({ station }: { station: HeroStation }) {
   const dotX = x - width / 2 + 13;
 
   return (
-    <g>
+    <g transform={`translate(${x} ${y}) scale(${LABEL_SCALE}) translate(${-x} ${-y})`}>
       <rect
         x={x - width / 2}
         y={y - 12}
